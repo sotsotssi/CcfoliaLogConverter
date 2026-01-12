@@ -213,46 +213,113 @@
             border-radius: 4px;
         }
 
+        /* General Log Entry Wrapper */
         .log-entry {
             margin-bottom: 1.2em;
             page-break-inside: avoid;
             line-height: 1.6;
         }
-        
-        .character-name {
-            font-weight: bold;
+
+        /* 1. Main Style (Default Dialogue) */
+        .log-entry.main .character-name {
+            font-weight: bold; 
+            font-size: 0.95em; 
+            margin-bottom: 0.4em; 
             display: block;
-            margin-bottom: 0.4em;
-            font-size: 0.95em;
             padding-left: 12px;
             position: relative;
-            line-height: 1.2;
         }
-
-        .character-name::before {
+        .log-entry.main .character-name::before {
             content: '';
             position: absolute;
             left: 0;
             top: 0.1em;
             bottom: 0.1em;
             width: 5px;
-            background-color: currentColor; /* Inherits text color */
-            border-radius: 4px; /* Rounded pill shape */
+            background-color: currentColor;
+            border-radius: 4px;
         }
-
-        .dialogue {
+        .log-entry.main .dialogue {
             color: #000000;
             display: block;
             margin-left: 15px; 
             text-align: justify;
-            line-height: 1.6;
+        }
+
+        /* 2. Info Style ([info], [GM주사위]) - Note Box */
+        .log-entry.info {
+            background-color: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid #78909c; /* Blue-grey accent */
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.95em;
+            color: #455a64;
+        }
+        .log-entry.info .character-name {
+            font-weight: bold;
+            margin-bottom: 0.3em;
+            display: block;
+            color: #37474f !important; /* Force dark grey for legibility */
+        }
+        .log-entry.info .dialogue {
+            margin: 0;
+        }
+
+        /* 3. Other Style ([other]) - Bubble Box */
+        .log-entry.other {
+            background-color: #ffffff;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            position: relative;
+            margin-left: 20px; 
+            overflow: visible;
+        }
+        /* Optional tiny arrow for bubble effect */
+        .log-entry.other::before {
+            content: '';
+            position: absolute;
+            left: -10px; /* Position slightly further out */
+            top: 15px;
+            width: 0; 
+            height: 0; 
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent; 
+            border-right: 10px solid #e0e0e0; 
+            z-index: 1;
+        }
+        .log-entry.other::after {
+            content: '';
+            position: absolute;
+            left: -7px; /* Position to mask the border */
+            top: 15px;
+            width: 0; 
+            height: 0; 
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent; 
+            border-right: 10px solid #ffffff; 
+            z-index: 2;
+        }
+
+        .log-entry.other .character-name {
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-bottom: 0.3em;
+            display: block;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+        }
+        .log-entry.other .dialogue {
+            color: #333;
         }
 
         .gray-text {
             color: #888888;
         }
 
-        /* System/Dice Box Styles */
+        /* System/Dice Box Styles (Inside Dialogue) */
         .dice-box {
             border: 2px dotted #aaa;
             background-color: #fafafa;
@@ -342,7 +409,7 @@
                 <span data-i18n="label_merge">같은 인물의 연속된 대사 합치기</span>
             </label>
             <div class="help-text" data-i18n="help_merge">
-                * 체크하면 이름과 색상이 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>
+                * 체크하면 이름과 색상, 탭 종류가 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>
                 * 챕터 나누기 기준 문장이나 주사위/판정 결과는 독립된 말풍선으로 유지됩니다.
             </div>
         </div>
@@ -381,7 +448,7 @@
             label_font: "커스텀 폰트 적용 (.ttf, .otf)",
             help_font: "* 폰트 파일을 선택하면 책 전체에 해당 폰트가 적용됩니다.<br>* 상업적 이용이 가능한 무료 폰트(나눔고딕, 본고딕 등) 사용을 권장합니다.",
             label_merge: "같은 인물의 연속된 대사 합치기",
-            help_merge: "* 체크하면 이름과 색상이 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>* 챕터 나누기 기준 문장이나 주사위/판정 결과는 독립된 말풍선으로 유지됩니다.",
+            help_merge: "* 체크하면 이름과 색상, 탭 종류가 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>* 챕터 나누기 기준 문장이나 주사위/판정 결과는 독립된 말풍선으로 유지됩니다.",
             label_split: "챕터/장 나누기 기준 문장 (선택사항)",
             placeholder_split: "예시:\n제1화\nDay 1\n[엔딩 분기점]",
             help_split: "* 로그 내용 중 이 문장들이 포함된 줄을 발견하면, 해당 위치에서 새로운 챕터(장)를 시작합니다.<br>* 비워두면 업로드한 파일 단위로 챕터가 나뉩니다.",
@@ -419,7 +486,6 @@
         currentLang = lang;
         const t = translations[lang];
 
-        // Update Text Content
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (t[key]) {
@@ -427,15 +493,12 @@
             }
         });
 
-        // Update Placeholders
         document.getElementById('bookTitle').placeholder = t.placeholder_book_title;
         document.getElementById('bookAuthor').placeholder = t.placeholder_author;
         document.getElementById('splitTriggers').placeholder = t.placeholder_split;
 
-        // Update Page Title
         document.title = t.title;
         
-        // Update font preference in body
         if (lang === 'ja') {
              document.body.style.fontFamily = '"Noto Sans JP", sans-serif';
         } else {
@@ -447,7 +510,7 @@
         updateLanguage(e.target.value);
     });
 
-    // --- End Translations ---
+    // --- Logic ---
 
     let uploadedFiles = [];
     const fileInput = document.getElementById('fileInput');
@@ -460,10 +523,8 @@
     const mergeCheckbox = document.getElementById('mergeConsecutive');
     const splitTriggersInput = document.getElementById('splitTriggers');
 
-    // Handle File Selection
     fileInput.addEventListener('change', handleFiles);
     
-    // Drag and Drop support
     const dropZone = document.querySelector('.input-group');
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -485,7 +546,6 @@
         }
     });
 
-    // Update preview when checkbox changes
     mergeCheckbox.addEventListener('change', async () => {
         if (uploadedFiles.length > 0) {
             await generatePreview(uploadedFiles[0]);
@@ -499,7 +559,6 @@
         uploadedFiles = [];
         fileList.innerHTML = '';
         
-        // Sort files by name to ensure order
         files.sort((a, b) => a.name.localeCompare(b.name));
 
         for (const file of files) {
@@ -509,7 +568,6 @@
             fileList.appendChild(li);
         }
 
-        // Generate a preview from the first file
         if (uploadedFiles.length > 0) {
             await generatePreview(uploadedFiles[0]);
             convertBtn.disabled = false;
@@ -522,14 +580,12 @@
         const doc = parser.parseFromString(text, 'text/html');
         let logs = parseLogs(doc);
         
-        // Apply Merge if checked
         if (mergeCheckbox.checked) {
             const triggerText = splitTriggersInput.value.trim();
             const triggers = triggerText.length > 0 ? triggerText.split('\n').map(t => t.trim()).filter(t => t) : [];
             logs = mergeLogs(logs, triggers);
         }
 
-        // Show first 15 lines for preview
         previewContent.innerHTML = '';
         logs.slice(0, 15).forEach(log => {
             previewContent.appendChild(createLogElement(log));
@@ -537,7 +593,6 @@
         previewArea.style.display = 'block';
     }
 
-    // Core Logic: Parse CoCofolia HTML
     function parseLogs(doc) {
         const pTags = doc.querySelectorAll('p');
         const logs = [];
@@ -546,7 +601,8 @@
             const spans = p.querySelectorAll('span');
             let charName = "";
             let dialogue = "";
-            let plainDialogue = ""; 
+            let plainDialogue = "";
+            let tabName = ""; 
 
             // Extract hex color or fallback
             let color = p.style.color;
@@ -558,11 +614,13 @@
 
             if (spans.length >= 2) {
                 if (spans.length >= 3) {
+                    tabName = spans[0].textContent.trim();
                     charName = spans[1].textContent.trim();
                     dialogue = spans[2].innerHTML;
                     plainDialogue = spans[2].textContent;
                 } 
                 else {
+                     // Usually Tab missing, assume standard
                      charName = spans[0].textContent.trim();
                      dialogue = spans[1].innerHTML;
                      plainDialogue = spans[1].textContent;
@@ -584,31 +642,41 @@
             charName = charName.replace(/:$/, '').trim();
             if (!charName) charName = "System";
 
-            // 1. Basic Formatting
+            // Determine Log Type based on Tab Name
+            let logType = "main"; // Default
+            const lowerTab = tabName.toLowerCase();
+            
+            if (lowerTab.includes("info") || lowerTab.includes("gm주사위") || lowerTab.includes("gm")) {
+                logType = "info";
+            } else if (lowerTab.includes("other")) {
+                logType = "other";
+            } else {
+                logType = "main";
+            }
+
+            // Processing Dialogue
             let processedDialogue = dialogue
                 .replace(/<br>/gi, '<br />') 
                 .replace(/<hr>/gi, '<hr />') 
                 .replace(/&nbsp;/g, ' ');
 
-            // 2. Parentheses Styling
             processedDialogue = processedDialogue.replace(/(\(.*?\)|（.*?）)/g, '<span class="gray-text">$1</span>');
 
-            // 3. System/Dice Styling (Wrapper)
-            // Apply this AFTER gray styling, as it wraps the whole block
+            // Apply System Styles (Dice/CC) inside the dialogue
             processedDialogue = applySystemStyles(processedDialogue, plainDialogue);
 
             logs.push({
                 name: charName,
                 text: processedDialogue,
                 plainText: plainDialogue,
-                color: color
+                color: color,
+                type: logType
             });
         });
 
         return logs;
     }
 
-    // Helper: Apply Dice and Check Styles
     function applySystemStyles(htmlText, plainText) {
         // Check for Choice (start of text)
         if (/^\s*choice.*＞/i.test(plainText)) {
@@ -632,9 +700,9 @@
             else if (plainText.includes('성공') || plainText.includes('レギュラー成功')) { className += ' cc-success'; resultFound = true; }
             
             if (resultFound) return `<div class="${className}">${htmlText}</div>`;
-                 return `<div class="dice-box">${htmlText}</div>`;
+            return `<div class="dice-box">${htmlText}</div>`;
         }
-
+        
         if (isDice) {
             return `<div class="dice-box">${htmlText}</div>`;
         }
@@ -642,7 +710,6 @@
         return htmlText;
     }
 
-    // Helper: Merge Consecutive Logs
     function mergeLogs(logs, triggers = []) {
         if (logs.length === 0) return [];
         
@@ -663,6 +730,7 @@
             
             const sameName = (currentLog.name === nextLog.name);
             const sameColor = (currentLog.color === nextLog.color);
+            const sameType = (currentLog.type === nextLog.type); // Merge only same types
             
             const currentIsTrigger = isTrigger(currentLog); 
             const nextIsTrigger = isTrigger(nextLog); 
@@ -670,7 +738,7 @@
             const currentIsBox = isSystemBox(currentLog);
             const nextIsBox = isSystemBox(nextLog);
             
-            if (sameName && sameColor && !nextIsTrigger && !currentIsTrigger && !currentIsBox && !nextIsBox) {
+            if (sameName && sameColor && sameType && !nextIsTrigger && !currentIsTrigger && !currentIsBox && !nextIsBox) {
                 currentLog.text += "<br />" + nextLog.text;
                 currentLog.plainText += "\n" + nextLog.plainText;
             } else {
@@ -684,11 +752,15 @@
 
     function createLogElement(log) {
         const div = document.createElement('div');
-        div.className = 'log-entry';
+        // Add specific class based on log type
+        div.className = `log-entry ${log.type}`;
         
         const nameSpan = document.createElement('div');
         nameSpan.className = 'character-name';
-        nameSpan.style.color = log.color; 
+        // For 'main' and 'other', apply color. For 'info', color is fixed in CSS.
+        if (log.type !== 'info') {
+            nameSpan.style.color = log.color; 
+        }
         nameSpan.textContent = log.name;
 
         const textSpan = document.createElement('div');
@@ -718,10 +790,8 @@
 
             const uuid = "urn:uuid:" + crypto.randomUUID();
 
-            // 1. Mimetype
             zip.file("mimetype", "application/epub+zip", {compression: "STORE"});
 
-            // 2. Container.xml
             zip.folder("META-INF").file("container.xml", 
 `<?xml version="1.0"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -730,7 +800,6 @@
     </rootfiles>
 </container>`);
 
-            // 3. OEBPS Folder
             const oebps = zip.folder("OEBPS");
 
             // --- FONT HANDLING ---
@@ -742,20 +811,17 @@
             if (fontInput.files.length > 0) {
                 const fontFile = fontInput.files[0];
                 const buffer = await fontFile.arrayBuffer();
-                fontFileName = "fonts/" + fontFile.name; // Store in OEBPS/fonts
+                fontFileName = "fonts/" + fontFile.name;
                 oebps.file(fontFileName, buffer);
 
-                // Determine Mime Type
                 const ext = fontFile.name.split('.').pop().toLowerCase();
                 if (ext === 'ttf') fontMimeType = "font/ttf";
                 else if (ext === 'otf') fontMimeType = "font/otf";
                 else if (ext === 'woff2') fontMimeType = "font/woff2";
                 else fontMimeType = "application/octet-stream";
 
-                // Add to Manifest variable
                 manifestFontItem = `<item id="customfont" href="${fontFileName}" media-type="${fontMimeType}"/>`;
 
-                // Add to CSS variable
                 cssFontFace = `
 @font-face {
     font-family: 'CustomLogFont';
@@ -764,7 +830,6 @@
 body { font-family: 'CustomLogFont', "Noto Sans KR", "Noto Sans JP", sans-serif !important; }
 `;
             } else {
-                // Default fallback
                 if (currentLang === 'ja') {
                      cssFontFace = `body { font-family: "Noto Sans JP", sans-serif; line-height: 1.6; margin: 5%; }`;
                 } else {
@@ -772,20 +837,21 @@ body { font-family: 'CustomLogFont', "Noto Sans KR", "Noto Sans JP", sans-serif 
                 }
             }
 
-            // CSS
+            // CSS - Mirroring the internal styles
             const cssContent = `
 ${cssFontFace}
 .log-entry { margin-bottom: 1.2em; page-break-inside: avoid; line-height: 1.6; }
-.character-name { 
+
+/* Main Style */
+.log-entry.main .character-name { 
     font-weight: bold; 
     font-size: 0.95em; 
     margin-bottom: 0.4em; 
     display: block;
     padding-left: 12px;
     position: relative;
-    line-height: 1.2;
 }
-.character-name::before {
+.log-entry.main .character-name::before {
     content: '';
     position: absolute;
     left: 0;
@@ -795,10 +861,72 @@ ${cssFontFace}
     background-color: currentColor;
     border-radius: 4px;
 }
-.dialogue { color: #000000; margin-left: 15px; display: block; text-align: justify; }
+.log-entry.main .dialogue { color: #000000; margin-left: 15px; display: block; text-align: justify; }
+
+/* Info Style */
+.log-entry.info {
+    background-color: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-left: 4px solid #78909c;
+    padding: 12px;
+    border-radius: 4px;
+    font-size: 0.95em;
+    color: #455a64;
+}
+.log-entry.info .character-name {
+    font-weight: bold;
+    margin-bottom: 0.3em;
+    display: block;
+    color: #37474f;
+}
+
+/* Other Style */
+.log-entry.other {
+    background-color: #ffffff;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    position: relative;
+    margin-left: 20px;
+    overflow: visible;
+}
+.log-entry.other::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 15px;
+    width: 0; 
+    height: 0; 
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent; 
+    border-right: 10px solid #e0e0e0;
+    z-index: 1;
+}
+.log-entry.other::after {
+    content: '';
+    position: absolute;
+    left: -7px;
+    top: 15px;
+    width: 0; 
+    height: 0; 
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent; 
+    border-right: 10px solid #ffffff;
+    z-index: 2;
+}
+
+.log-entry.other .character-name {
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-bottom: 0.3em;
+    display: block;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+}
+
 .gray-text { color: #888888; }
 
-/* System/Dice Box Styles */
 .dice-box {
     border: 2px dotted #aaa;
     background-color: #fafafa;
@@ -830,7 +958,6 @@ ${cssFontFace}
             let epubChapters = [];
 
             if (useTriggers) {
-                // --- MERGE & SPLIT LOGIC ---
                 let allLogs = [];
                 for (const file of uploadedFiles) {
                     const text = await file.text();
@@ -839,7 +966,6 @@ ${cssFontFace}
                     allLogs.push(...parseLogs(doc));
                 }
 
-                // Apply Merge if requested
                 if (doMerge) {
                     allLogs = mergeLogs(allLogs, triggers);
                 }
@@ -858,7 +984,7 @@ ${cssFontFace}
                             });
                         }
                         currentChapterLogs = [];
-                        currentChapterTitle = log.plainText;
+                        currentChapterTitle = log.plainText.length > 30 ? log.plainText.substring(0, 30) + "..." : log.plainText;
                         currentChapterLogs.push(log);
                     } else {
                         currentChapterLogs.push(log);
@@ -872,14 +998,12 @@ ${cssFontFace}
                 }
 
             } else {
-                // --- ORIGINAL LOGIC (File = Chapter) ---
                 for (const file of uploadedFiles) {
                     const text = await file.text();
                     const parser = new DOMParser();
                     const doc = parser.parseFromString(text, 'text/html');
                     let logs = parseLogs(doc);
                     
-                    // Apply Merge if requested
                     if (doMerge) {
                         logs = mergeLogs(logs, triggers);
                     }
@@ -891,8 +1015,7 @@ ${cssFontFace}
                 }
             }
 
-            // Generate XHTML for each chapter
-            let manifestItems = manifestFontItem ? manifestFontItem + "\n" : ""; // Include font in manifest
+            let manifestItems = manifestFontItem ? manifestFontItem + "\n" : ""; 
             let spineItems = "";
             let navPoints = "";
 
@@ -900,9 +1023,15 @@ ${cssFontFace}
                 let bodyContent = `<h1 style="text-align:center; color:#5c6bc0;">${escapeXml(chapter.title)}</h1>`;
                 
                 chapter.logs.forEach(log => {
+                    // Inject styling based on type
+                    let nameColorStyle = "";
+                    if (log.type !== 'info') {
+                        nameColorStyle = `style="color: ${log.color}"`;
+                    }
+                    
                     bodyContent += `
-                    <div class="log-entry">
-                        <div class="character-name" style="color: ${log.color}">${escapeXml(log.name)}</div>
+                    <div class="log-entry ${log.type}">
+                        <div class="character-name" ${nameColorStyle}>${escapeXml(log.name)}</div>
                         <div class="dialogue">${log.text}</div>
                     </div>\n`;
                 });
@@ -931,7 +1060,6 @@ ${cssFontFace}
                 </navPoint>`;
             });
 
-            // 4. Content.opf
             const opfContent = `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="2.0">
     <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
@@ -951,7 +1079,6 @@ ${cssFontFace}
 </package>`;
             oebps.file("content.opf", opfContent);
 
-            // 5. TOC.ncx
             const ncxContent = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
@@ -968,13 +1095,11 @@ ${cssFontFace}
 </ncx>`;
             oebps.file("toc.ncx", ncxContent);
 
-            // Generate Blob
             const content = await zip.generateAsync({type:"blob"});
             
-            // Download
             const a = document.createElement("a");
             a.href = URL.createObjectURL(content);
-            a.download = `${title.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龠]/g, "_")}.epub`; // Safe filename with Japanese
+            a.download = `${title.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龠]/g, "_")}.epub`; 
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
