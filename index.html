@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>코코포리아 로그 EPUB 변환기</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #5c6bc0;
+            --bg-color: #f5f5f5;
+            --paper-color: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: "Noto Sans KR", "Noto Sans JP", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Language Switcher */
+        .lang-switcher-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+        
+        .lang-select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--paper-color);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-top: 30px; /* Space for lang switcher on mobile */
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .description {
+            text-align: center;
+            color: #666;
+            margin-bottom: 2rem;
+            word-break: keep-all;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            border: 2px dashed #ccc;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 8px;
+            transition: border-color 0.3s;
+            cursor: pointer;
+            background-color: #fafafa;
+        }
+
+        .input-group:hover {
+            border-color: var(--primary-color);
+            background-color: #fff;
+        }
+
+        .input-group input[type="file"] {
+            display: none;
+        }
+
+        .meta-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-control {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 1rem;
+        }
+
+        .form-control label {
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .form-control input, .form-control textarea {
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+
+        .form-control textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+            transform: scale(1.2);
+        }
+        
+        .checkbox-group span {
+            font-weight: normal;
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.3rem;
+            line-height: 1.4;
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button.btn-primary:hover {
+            background-color: #3f51b5;
+        }
+
+        button.btn-primary:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #fileList {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        #fileList li {
+            background: #f0f0f0;
+            padding: 0.5rem 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .preview-area {
+            margin-top: 2rem;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+        }
+
+        .preview-header {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: var(--text-color);
+        }
+
+        /* Preview & EPUB Internal CSS Simulation */
+        .script-view {
+            font-family: "Noto Serif KR", "Noto Serif JP", serif;
+            line-height: 1.8;
+            background: #fff;
+            padding: 20px;
+            border: 1px solid #ddd;
+            max-height: 400px;
+            overflow-y: auto;
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            margin-bottom: 1.2em;
+            page-break-inside: avoid;
+            line-height: 1.6;
+        }
+        
+        .character-name {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 0.4em;
+            font-size: 0.95em;
+            padding-left: 12px;
+            position: relative;
+            line-height: 1.2;
+        }
+
+        .character-name::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.1em;
+            bottom: 0.1em;
+            width: 5px;
+            background-color: currentColor; /* Inherits text color */
+            border-radius: 4px; /* Rounded pill shape */
+        }
+
+        .dialogue {
+            color: #000000;
+            display: block;
+            margin-left: 15px; 
+            text-align: justify;
+            line-height: 1.6;
+        }
+
+        .gray-text {
+            color: #888888;
+        }
+
+        /* System/Dice Box Styles */
+        .dice-box {
+            border: 2px dotted #aaa;
+            background-color: #fafafa;
+            padding: 0.5em;
+            border-radius: 4px;
+            margin: 0.2em 0;
+            font-family: monospace, sans-serif;
+            color: #555;
+            display: block;
+        }
+        .cc-box {
+            padding: 0.5em;
+            border-radius: 4px;
+            margin: 0.2em 0;
+            font-weight: bold;
+            color: #fff; 
+            text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+            display: block;
+        }
+        .cc-fumble { background-color: #ff1744; color: #fff; }
+        .cc-fail { background-color: #b71c1c; color: #fff; }
+        .cc-success { background-color: #2e7d32; color: #fff; }
+        .cc-hard { background-color: #66bb6a; color: #fff; }
+        .cc-extreme { background-color: #dcedc8; color: #333; text-shadow: none; }
+        .cc-critical { background-color: #76ff03; color: #000; text-shadow: none; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .meta-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="lang-switcher-container">
+    <select id="langSwitcher" class="lang-select">
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="ja">🇯🇵 日本語</option>
+    </select>
+</div>
+
+<div class="container">
+    <h1 data-i18n="title">코코포리아 로그 EPUB 변환기</h1>
+    <p class="description">
+        <span data-i18n="desc_main">HTML 로그 파일을 업로드하면 <b>인물별 색상이 적용된 대본집 스타일</b>의 EPUB 전자책으로 변환합니다.</span><br>
+        <span style="font-size: 0.8em; color: #999;" data-i18n="desc_sub">(서버로 전송되지 않고 브라우저에서 안전하게 변환됩니다)</span>
+    </p>
+
+    <div class="input-group" onclick="document.getElementById('fileInput').click()">
+        <p data-i18n="drop_text">📂 여기를 클릭하여 HTML 파일을 선택하거나 드래그하세요<br>(여러 파일 선택 가능)</p>
+        <input type="file" id="fileInput" multiple accept=".html,.htm">
+    </div>
+
+    <ul id="fileList"></ul>
+
+    <div class="meta-group">
+        <div class="form-control">
+            <label for="bookTitle" data-i18n="label_book_title">책 제목</label>
+            <input type="text" id="bookTitle" placeholder="예: CoC 리플레이" value="TRPG Log Book">
+        </div>
+        <div class="form-control">
+            <label for="bookAuthor" data-i18n="label_author">지은이</label>
+            <input type="text" id="bookAuthor" placeholder="예: GM & PL" value="Unknown">
+        </div>
+
+        <div class="form-control full-width">
+            <label for="fontFile" data-i18n="label_font">커스텀 폰트 적용 (.ttf, .otf)</label>
+            <input type="file" id="fontFile" accept=".ttf,.otf,.woff2">
+            <div class="help-text" data-i18n="help_font">
+                * 폰트 파일을 선택하면 책 전체에 해당 폰트가 적용됩니다.<br>
+                * 상업적 이용이 가능한 무료 폰트(나눔고딕, 본고딕 등) 사용을 권장합니다.
+            </div>
+        </div>
+
+        <div class="form-control full-width">
+            <label class="checkbox-group" for="mergeConsecutive">
+                <input type="checkbox" id="mergeConsecutive">
+                <span data-i18n="label_merge">같은 인물의 연속된 대사 합치기</span>
+            </label>
+            <div class="help-text" data-i18n="help_merge">
+                * 체크하면 이름과 색상이 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>
+                * 챕터 나누기 기준 문장이나 주사위/판정 결과는 독립된 말풍선으로 유지됩니다.
+            </div>
+        </div>
+        
+        <div class="form-control full-width">
+            <label for="splitTriggers" data-i18n="label_split">챕터/장 나누기 기준 문장 (선택사항)</label>
+            <textarea id="splitTriggers" placeholder="예시:&#13;&#10;제1화&#13;&#10;Day 1&#13;&#10;[엔딩 분기점]"></textarea>
+            <div class="help-text" data-i18n="help_split">
+                * 로그 내용 중 이 문장들이 포함된 줄을 발견하면, 해당 위치에서 새로운 챕터(장)를 시작합니다.<br>
+                * 비워두면 업로드한 파일 단위로 챕터가 나뉩니다.
+            </div>
+        </div>
+    </div>
+
+    <button id="convertBtn" class="btn-primary" disabled data-i18n="btn_download">EPUB 다운로드</button>
+    <div id="loading" class="loading" data-i18n="loading_msg">변환 중입니다... (이미지가 많으면 오래 걸릴 수 있습니다)</div>
+
+    <div class="preview-area" id="previewArea" style="display:none;">
+        <div class="preview-header" data-i18n="preview_header">🔍 미리보기</div>
+        <div class="script-view" id="previewContent"></div>
+    </div>
+</div>
+
+<script>
+    // --- Translations ---
+    const translations = {
+        ko: {
+            title: "코코포리아 로그 EPUB 변환기",
+            desc_main: "HTML 로그 파일을 업로드하면 <b>인물별 색상이 적용된 대본집 스타일</b>의 EPUB 전자책으로 변환합니다.",
+            desc_sub: "(서버로 전송되지 않고 브라우저에서 안전하게 변환됩니다)",
+            drop_text: "📂 여기를 클릭하여 HTML 파일을 선택하거나 드래그하세요<br>(여러 파일 선택 가능)",
+            label_book_title: "책 제목",
+            placeholder_book_title: "예: CoC 리플레이",
+            label_author: "지은이",
+            placeholder_author: "예: GM & PL",
+            label_font: "커스텀 폰트 적용 (.ttf, .otf)",
+            help_font: "* 폰트 파일을 선택하면 책 전체에 해당 폰트가 적용됩니다.<br>* 상업적 이용이 가능한 무료 폰트(나눔고딕, 본고딕 등) 사용을 권장합니다.",
+            label_merge: "같은 인물의 연속된 대사 합치기",
+            help_merge: "* 체크하면 이름과 색상이 같은 인물이 연속으로 말할 때, 하나의 말풍선으로 합칩니다.<br>* 챕터 나누기 기준 문장이나 주사위/판정 결과는 독립된 말풍선으로 유지됩니다.",
+            label_split: "챕터/장 나누기 기준 문장 (선택사항)",
+            placeholder_split: "예시:\n제1화\nDay 1\n[엔딩 분기점]",
+            help_split: "* 로그 내용 중 이 문장들이 포함된 줄을 발견하면, 해당 위치에서 새로운 챕터(장)를 시작합니다.<br>* 비워두면 업로드한 파일 단위로 챕터가 나뉩니다.",
+            btn_download: "EPUB 다운로드",
+            loading_msg: "변환 중입니다... (이미지가 많으면 오래 걸릴 수 있습니다)",
+            preview_header: "🔍 미리보기 (스타일 예시)"
+        },
+        ja: {
+            title: "ココフォリアログ EPUB 変換ツール",
+            desc_main: "HTMLログファイルをアップロードすると、<b>キャラクターごとの色が適用された台本スタイル</b>のEPUB電子書籍に変換します。",
+            desc_sub: "（サーバーに送信されず、ブラウザ内で安全に変換されます）",
+            drop_text: "📂 ここをクリックしてHTMLファイルを選択、またはドラッグ＆ドロップ<br>（複数ファイル選択可能）",
+            label_book_title: "本のタイトル",
+            placeholder_book_title: "例: CoCリプレイ",
+            label_author: "著者",
+            placeholder_author: "例: GM & PL",
+            label_font: "カスタムフォント適用 (.ttf, .otf)",
+            help_font: "* フォントファイルを選択すると、本全体にそのフォントが適用されます。<br>* 商用利用可能な無料フォント（Noto Sans JPなど）の使用を推奨します。",
+            label_merge: "同じキャラクターの連続するセリフを結合する",
+            help_merge: "* チェックすると、名前と色が同じキャラクターが連続して話す場合、一つの吹き出しにまとめます。<br>* 章区切りの基準となる文章や、ダイス/判定結果は独立した吹き出しとして維持されます。",
+            label_split: "章/チャプター区切りの基準となる文章（オプション）",
+            placeholder_split: "例:\n第1話\nDay 1\n[エンディング分岐]",
+            help_split: "* ログの内容にこれらの文章が含まれる行が見つかると、その位置から新しい章（チャプター）を開始します。<br>* 空欄の場合、アップロードしたファイル単位で章が分かれます。",
+            btn_download: "EPUB ダウンロード",
+            loading_msg: "変換中です...（画像が多い場合は時間がかかることがあります）",
+            preview_header: "🔍 プレビュー（スタイル例）"
+        }
+    };
+
+    let currentLang = 'ko';
+
+    const langSwitcher = document.getElementById('langSwitcher');
+
+    function updateLanguage(lang) {
+        currentLang = lang;
+        const t = translations[lang];
+
+        // Update Text Content
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (t[key]) {
+                el.innerHTML = t[key];
+            }
+        });
+
+        // Update Placeholders
+        document.getElementById('bookTitle').placeholder = t.placeholder_book_title;
+        document.getElementById('bookAuthor').placeholder = t.placeholder_author;
+        document.getElementById('splitTriggers').placeholder = t.placeholder_split;
+
+        // Update Page Title
+        document.title = t.title;
+        
+        // Update font preference in body
+        if (lang === 'ja') {
+             document.body.style.fontFamily = '"Noto Sans JP", sans-serif';
+        } else {
+             document.body.style.fontFamily = '"Noto Sans KR", sans-serif';
+        }
+    }
+
+    langSwitcher.addEventListener('change', (e) => {
+        updateLanguage(e.target.value);
+    });
+
+    // --- End Translations ---
+
+    let uploadedFiles = [];
+    const fileInput = document.getElementById('fileInput');
+    const fileList = document.getElementById('fileList');
+    const convertBtn = document.getElementById('convertBtn');
+    const previewArea = document.getElementById('previewArea');
+    const previewContent = document.getElementById('previewContent');
+    const loading = document.getElementById('loading');
+    const fontInput = document.getElementById('fontFile');
+    const mergeCheckbox = document.getElementById('mergeConsecutive');
+    const splitTriggersInput = document.getElementById('splitTriggers');
+
+    // Handle File Selection
+    fileInput.addEventListener('change', handleFiles);
+    
+    // Drag and Drop support
+    const dropZone = document.querySelector('.input-group');
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#5c6bc0';
+        dropZone.style.backgroundColor = '#f0f4ff';
+    });
+    dropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#ccc';
+        dropZone.style.backgroundColor = '#fafafa';
+    });
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#ccc';
+        dropZone.style.backgroundColor = '#fafafa';
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            handleFiles();
+        }
+    });
+
+    // Update preview when checkbox changes
+    mergeCheckbox.addEventListener('change', async () => {
+        if (uploadedFiles.length > 0) {
+            await generatePreview(uploadedFiles[0]);
+        }
+    });
+
+    async function handleFiles() {
+        const files = Array.from(fileInput.files);
+        if (files.length === 0) return;
+
+        uploadedFiles = [];
+        fileList.innerHTML = '';
+        
+        // Sort files by name to ensure order
+        files.sort((a, b) => a.name.localeCompare(b.name));
+
+        for (const file of files) {
+            uploadedFiles.push(file);
+            const li = document.createElement('li');
+            li.textContent = file.name;
+            fileList.appendChild(li);
+        }
+
+        // Generate a preview from the first file
+        if (uploadedFiles.length > 0) {
+            await generatePreview(uploadedFiles[0]);
+            convertBtn.disabled = false;
+        }
+    }
+
+    async function generatePreview(file) {
+        const text = await file.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(text, 'text/html');
+        let logs = parseLogs(doc);
+        
+        // Apply Merge if checked
+        if (mergeCheckbox.checked) {
+            const triggerText = splitTriggersInput.value.trim();
+            const triggers = triggerText.length > 0 ? triggerText.split('\n').map(t => t.trim()).filter(t => t) : [];
+            logs = mergeLogs(logs, triggers);
+        }
+
+        // Show first 15 lines for preview
+        previewContent.innerHTML = '';
+        logs.slice(0, 15).forEach(log => {
+            previewContent.appendChild(createLogElement(log));
+        });
+        previewArea.style.display = 'block';
+    }
+
+    // Core Logic: Parse CoCofolia HTML
+    function parseLogs(doc) {
+        const pTags = doc.querySelectorAll('p');
+        const logs = [];
+
+        pTags.forEach(p => {
+            const spans = p.querySelectorAll('span');
+            let charName = "";
+            let dialogue = "";
+            let plainDialogue = ""; 
+
+            // Extract hex color or fallback
+            let color = p.style.color;
+            if (!color && p.getAttribute('style')) {
+                 const match = p.getAttribute('style').match(/color:\s*([^;]+)/);
+                 if (match) color = match[1];
+            }
+            if (!color) color = "#000000";
+
+            if (spans.length >= 2) {
+                if (spans.length >= 3) {
+                    charName = spans[1].textContent.trim();
+                    dialogue = spans[2].innerHTML;
+                    plainDialogue = spans[2].textContent;
+                } 
+                else {
+                     charName = spans[0].textContent.trim();
+                     dialogue = spans[1].innerHTML;
+                     plainDialogue = spans[1].textContent;
+                }
+            } else {
+                const fullText = p.textContent;
+                const splitIndex = fullText.indexOf(':');
+                if (splitIndex > -1) {
+                    charName = fullText.substring(0, splitIndex).trim();
+                    const content = fullText.substring(splitIndex + 1).trim();
+                    dialogue = content;
+                    plainDialogue = content;
+                } else {
+                    dialogue = fullText;
+                    plainDialogue = fullText;
+                }
+            }
+
+            charName = charName.replace(/:$/, '').trim();
+            if (!charName) charName = "System";
+
+            // 1. Basic Formatting
+            let processedDialogue = dialogue
+                .replace(/<br>/gi, '<br />') 
+                .replace(/<hr>/gi, '<hr />') 
+                .replace(/&nbsp;/g, ' ');
+
+            // 2. Parentheses Styling
+            processedDialogue = processedDialogue.replace(/(\(.*?\)|（.*?）)/g, '<span class="gray-text">$1</span>');
+
+            // 3. System/Dice Styling (Wrapper)
+            // Apply this AFTER gray styling, as it wraps the whole block
+            processedDialogue = applySystemStyles(processedDialogue, plainDialogue);
+
+            logs.push({
+                name: charName,
+                text: processedDialogue,
+                plainText: plainDialogue,
+                color: color
+            });
+        });
+
+        return logs;
+    }
+
+    // Helper: Apply Dice and Check Styles
+    function applySystemStyles(htmlText, plainText) {
+        // Check for Choice (start of text)
+        if (/^\s*choice.*＞/i.test(plainText)) {
+             return `<div class="dice-box">${htmlText}</div>`;
+        }
+
+        // Check for Dice/CC patterns
+        // Matches "CC<=", "CC(1)<=", "CC(+2)<=", "CC(-1)<=" etc.
+        const isCC = /CC(\([+-]?\d+\))?\s*<=/i.test(plainText);
+        const isDice = /\d+d\d+/i.test(plainText) && plainText.includes('＞');
+        
+        if (isCC) {
+            let className = 'cc-box';
+            let resultFound = false;
+
+            if (plainText.includes('대실패') || plainText.includes('ファンブル')) { className += ' cc-fumble'; resultFound = true; }
+            else if (plainText.includes('실패') || plainText.includes('失敗')) { className += ' cc-fail'; resultFound = true; }
+            else if (plainText.includes('대성공') || plainText.includes('決定的成功')) { className += ' cc-critical'; resultFound = true; }
+            else if (plainText.includes('대단한 성공') || plainText.includes('イクストリーム成功')) { className += ' cc-extreme'; resultFound = true; }
+            else if (plainText.includes('어려운 성공') || plainText.includes('ハード成功')) { className += ' cc-hard'; resultFound = true; }
+            else if (plainText.includes('성공') || plainText.includes('レギュラー成功')) { className += ' cc-success'; resultFound = true; }
+            
+            if (resultFound) return `<div class="${className}">${htmlText}</div>`;
+                 return `<div class="dice-box">${htmlText}</div>`;
+        }
+
+        if (isDice) {
+            return `<div class="dice-box">${htmlText}</div>`;
+        }
+
+        return htmlText;
+    }
+
+    // Helper: Merge Consecutive Logs
+    function mergeLogs(logs, triggers = []) {
+        if (logs.length === 0) return [];
+        
+        const merged = [];
+        let currentLog = { ...logs[0] }; 
+        
+        const isTrigger = (log) => {
+            if (!triggers.length) return false;
+            return triggers.some(t => log.plainText.includes(t));
+        };
+        
+        const isSystemBox = (log) => {
+            return log.text.includes('<div class="cc-box') || log.text.includes('<div class="dice-box');
+        };
+
+        for (let i = 1; i < logs.length; i++) {
+            const nextLog = logs[i];
+            
+            const sameName = (currentLog.name === nextLog.name);
+            const sameColor = (currentLog.color === nextLog.color);
+            
+            const currentIsTrigger = isTrigger(currentLog); 
+            const nextIsTrigger = isTrigger(nextLog); 
+            
+            const currentIsBox = isSystemBox(currentLog);
+            const nextIsBox = isSystemBox(nextLog);
+            
+            if (sameName && sameColor && !nextIsTrigger && !currentIsTrigger && !currentIsBox && !nextIsBox) {
+                currentLog.text += "<br />" + nextLog.text;
+                currentLog.plainText += "\n" + nextLog.plainText;
+            } else {
+                merged.push(currentLog);
+                currentLog = { ...nextLog };
+            }
+        }
+        merged.push(currentLog);
+        return merged;
+    }
+
+    function createLogElement(log) {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        
+        const nameSpan = document.createElement('div');
+        nameSpan.className = 'character-name';
+        nameSpan.style.color = log.color; 
+        nameSpan.textContent = log.name;
+
+        const textSpan = document.createElement('div');
+        textSpan.className = 'dialogue';
+        textSpan.innerHTML = log.text; 
+
+        div.appendChild(nameSpan);
+        div.appendChild(textSpan);
+        return div;
+    }
+
+    // EPUB Generation
+    convertBtn.addEventListener('click', async () => {
+        if (uploadedFiles.length === 0) return;
+
+        loading.style.display = 'block';
+        convertBtn.disabled = true;
+
+        try {
+            const zip = new JSZip();
+            const title = document.getElementById('bookTitle').value || "TRPG Log";
+            const author = document.getElementById('bookAuthor').value || "Unknown";
+            const triggerText = splitTriggersInput.value.trim();
+            const triggers = triggerText.length > 0 ? triggerText.split('\n').map(t => t.trim()).filter(t => t) : [];
+            const useTriggers = triggers.length > 0;
+            const doMerge = mergeCheckbox.checked;
+
+            const uuid = "urn:uuid:" + crypto.randomUUID();
+
+            // 1. Mimetype
+            zip.file("mimetype", "application/epub+zip", {compression: "STORE"});
+
+            // 2. Container.xml
+            zip.folder("META-INF").file("container.xml", 
+`<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+    <rootfiles>
+        <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+    </rootfiles>
+</container>`);
+
+            // 3. OEBPS Folder
+            const oebps = zip.folder("OEBPS");
+
+            // --- FONT HANDLING ---
+            let fontFileName = null;
+            let fontMimeType = null;
+            let cssFontFace = "";
+            let manifestFontItem = "";
+
+            if (fontInput.files.length > 0) {
+                const fontFile = fontInput.files[0];
+                const buffer = await fontFile.arrayBuffer();
+                fontFileName = "fonts/" + fontFile.name; // Store in OEBPS/fonts
+                oebps.file(fontFileName, buffer);
+
+                // Determine Mime Type
+                const ext = fontFile.name.split('.').pop().toLowerCase();
+                if (ext === 'ttf') fontMimeType = "font/ttf";
+                else if (ext === 'otf') fontMimeType = "font/otf";
+                else if (ext === 'woff2') fontMimeType = "font/woff2";
+                else fontMimeType = "application/octet-stream";
+
+                // Add to Manifest variable
+                manifestFontItem = `<item id="customfont" href="${fontFileName}" media-type="${fontMimeType}"/>`;
+
+                // Add to CSS variable
+                cssFontFace = `
+@font-face {
+    font-family: 'CustomLogFont';
+    src: url('${fontFileName}');
+}
+body { font-family: 'CustomLogFont', "Noto Sans KR", "Noto Sans JP", sans-serif !important; }
+`;
+            } else {
+                // Default fallback
+                if (currentLang === 'ja') {
+                     cssFontFace = `body { font-family: "Noto Sans JP", sans-serif; line-height: 1.6; margin: 5%; }`;
+                } else {
+                     cssFontFace = `body { font-family: "Noto Sans KR", sans-serif; line-height: 1.6; margin: 5%; }`;
+                }
+            }
+
+            // CSS
+            const cssContent = `
+${cssFontFace}
+.log-entry { margin-bottom: 1.2em; page-break-inside: avoid; line-height: 1.6; }
+.character-name { 
+    font-weight: bold; 
+    font-size: 0.95em; 
+    margin-bottom: 0.4em; 
+    display: block;
+    padding-left: 12px;
+    position: relative;
+    line-height: 1.2;
+}
+.character-name::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.1em;
+    bottom: 0.1em;
+    width: 5px;
+    background-color: currentColor;
+    border-radius: 4px;
+}
+.dialogue { color: #000000; margin-left: 15px; display: block; text-align: justify; }
+.gray-text { color: #888888; }
+
+/* System/Dice Box Styles */
+.dice-box {
+    border: 2px dotted #aaa;
+    background-color: #fafafa;
+    padding: 0.5em;
+    border-radius: 4px;
+    margin: 0.2em 0;
+    font-family: monospace, sans-serif;
+    color: #555;
+    display: block;
+}
+.cc-box {
+    padding: 0.5em;
+    border-radius: 4px;
+    margin: 0.2em 0;
+    font-weight: bold;
+    color: #fff; 
+    text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    display: block;
+}
+.cc-fumble { background-color: #ff1744; color: #fff; }
+.cc-fail { background-color: #b71c1c; color: #fff; }
+.cc-success { background-color: #2e7d32; color: #fff; }
+.cc-hard { background-color: #66bb6a; color: #fff; }
+.cc-extreme { background-color: #dcedc8; color: #333; text-shadow: none; }
+.cc-critical { background-color: #76ff03; color: #000; text-shadow: none; }
+            `;
+            oebps.file("styles.css", cssContent);
+
+            let epubChapters = [];
+
+            if (useTriggers) {
+                // --- MERGE & SPLIT LOGIC ---
+                let allLogs = [];
+                for (const file of uploadedFiles) {
+                    const text = await file.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(text, 'text/html');
+                    allLogs.push(...parseLogs(doc));
+                }
+
+                // Apply Merge if requested
+                if (doMerge) {
+                    allLogs = mergeLogs(allLogs, triggers);
+                }
+
+                let currentChapterLogs = [];
+                let currentChapterTitle = "Start"; 
+
+                for (const log of allLogs) {
+                    const isTrigger = triggers.some(t => log.plainText.includes(t));
+                    
+                    if (isTrigger) {
+                        if (currentChapterLogs.length > 0) {
+                            epubChapters.push({
+                                title: currentChapterTitle,
+                                logs: currentChapterLogs
+                            });
+                        }
+                        currentChapterLogs = [];
+                        currentChapterTitle = log.plainText;
+                        currentChapterLogs.push(log);
+                    } else {
+                        currentChapterLogs.push(log);
+                    }
+                }
+                if (currentChapterLogs.length > 0) {
+                    epubChapters.push({
+                        title: currentChapterTitle,
+                        logs: currentChapterLogs
+                    });
+                }
+
+            } else {
+                // --- ORIGINAL LOGIC (File = Chapter) ---
+                for (const file of uploadedFiles) {
+                    const text = await file.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(text, 'text/html');
+                    let logs = parseLogs(doc);
+                    
+                    // Apply Merge if requested
+                    if (doMerge) {
+                        logs = mergeLogs(logs, triggers);
+                    }
+                    
+                    epubChapters.push({
+                        title: file.name.replace(/\.[^/.]+$/, ""),
+                        logs: logs
+                    });
+                }
+            }
+
+            // Generate XHTML for each chapter
+            let manifestItems = manifestFontItem ? manifestFontItem + "\n" : ""; // Include font in manifest
+            let spineItems = "";
+            let navPoints = "";
+
+            epubChapters.forEach((chapter, index) => {
+                let bodyContent = `<h1 style="text-align:center; color:#5c6bc0;">${escapeXml(chapter.title)}</h1>`;
+                
+                chapter.logs.forEach(log => {
+                    bodyContent += `
+                    <div class="log-entry">
+                        <div class="character-name" style="color: ${log.color}">${escapeXml(log.name)}</div>
+                        <div class="dialogue">${log.text}</div>
+                    </div>\n`;
+                });
+
+                const xhtml = `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <title>${escapeXml(chapter.title)}</title>
+    <link rel="stylesheet" type="text/css" href="styles.css" />
+</head>
+<body>
+    ${bodyContent}
+</body>
+</html>`;
+                
+                const fileName = `chapter${index+1}.xhtml`;
+                oebps.file(fileName, xhtml);
+
+                manifestItems += `<item id="ch${index+1}" href="${fileName}" media-type="application/xhtml+xml"/>\n`;
+                spineItems += `<itemref idref="ch${index+1}"/>\n`;
+                navPoints += `
+                <navPoint id="navPoint-${index+1}" playOrder="${index+1}">
+                    <navLabel><text>${escapeXml(chapter.title)}</text></navLabel>
+                    <content src="${fileName}"/>
+                </navPoint>`;
+            });
+
+            // 4. Content.opf
+            const opfContent = `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="BookId" version="2.0">
+    <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+        <dc:title>${escapeXml(title)}</dc:title>
+        <dc:creator opf:role="aut">${escapeXml(author)}</dc:creator>
+        <dc:language>${currentLang}</dc:language>
+        <dc:identifier id="BookId" opf:scheme="UUID">${uuid}</dc:identifier>
+    </metadata>
+    <manifest>
+        <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+        <item id="css" href="styles.css" media-type="text/css"/>
+        ${manifestItems}
+    </manifest>
+    <spine toc="ncx">
+        ${spineItems}
+    </spine>
+</package>`;
+            oebps.file("content.opf", opfContent);
+
+            // 5. TOC.ncx
+            const ncxContent = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+    <head>
+        <meta name="dtb:uid" content="${uuid}"/>
+        <meta name="dtb:depth" content="1"/>
+        <meta name="dtb:totalPageCount" content="0"/>
+        <meta name="dtb:maxPageNumber" content="0"/>
+    </head>
+    <docTitle><text>${escapeXml(title)}</text></docTitle>
+    <navMap>
+        ${navPoints}
+    </navMap>
+</ncx>`;
+            oebps.file("toc.ncx", ncxContent);
+
+            // Generate Blob
+            const content = await zip.generateAsync({type:"blob"});
+            
+            // Download
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(content);
+            a.download = `${title.replace(/[^a-zA-Z0-9가-힣ぁ-んァ-ヶ一-龠]/g, "_")}.epub`; // Safe filename with Japanese
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+        } catch (e) {
+            alert("오류가 발생했습니다: " + e.message);
+            console.error(e);
+        } finally {
+            loading.style.display = 'none';
+            convertBtn.disabled = false;
+        }
+    });
+
+    function escapeXml(unsafe) {
+        if (!unsafe) return "";
+        return unsafe.replace(/[<>&'"]/g, function (c) {
+            switch (c) {
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '&': return '&amp;';
+                case '\'': return '&apos;';
+                case '"': return '&quot;';
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
